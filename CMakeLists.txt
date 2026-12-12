@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.20)
+project(Kascade LANGUAGES C CXX RC)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Widgets)
+set(BUILD_SHARED_LIBS OFF)
+set(LUNASVG_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LUNASVG_DISABLE_LOAD_SYSTEM_FONTS ON CACHE BOOL "" FORCE)
+add_subdirectory(lunasvg)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+file(GLOB_RECURSE artwork CONFIGURE_DEPENDS "art/*.svg" "art/*.json" "themes/*.svg" "themes/*.json")
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/shapes.inc"
+  COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/embed.py" "${CMAKE_CURRENT_BINARY_DIR}/shapes.inc"
+  DEPENDS embed.py ${artwork} VERBATIM)
+add_executable(shape_tool shape_tool.cpp)
+target_compile_features(shape_tool PRIVATE cxx_std_17)
+target_link_libraries(shape_tool PRIVATE lunasvg)
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/Kascade-tray.ico" "${CMAKE_CURRENT_BINARY_DIR}/Kascade-app.ico"
+    COMMAND shape_tool ico "${CMAKE_CURRENT_SOURCE_DIR}/tray.svg" "${CMAKE_CURRENT_BINARY_DIR}/Kascade-tray.ico"
+    COMMAND shape_tool ico "${CMAKE_CURRENT_SOURCE_DIR}/app-icon.svg" "${CMAKE_CURRENT_BINARY_DIR}/Kascade-app.ico"
+    DEPENDS shape_tool tray.svg app-icon.svg VERBATIM)
+add_executable(Kascade WIN32 main.cpp gesture.hpp app.rc "${CMAKE_CURRENT_BINARY_DIR}/shapes.inc" "${CMAKE_CURRENT_BINARY_DIR}/Kascade-tray.ico" "${CMAKE_CURRENT_BINARY_DIR}/Kascade-app.ico")
+target_include_directories(Kascade PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(Kascade PRIVATE cxx_std_17)
+target_compile_options(Kascade PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
+target_compile_definitions(Kascade PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(Kascade PRIVATE Qt6::Widgets lunasvg user32 gdi32 shell32 shcore magnification advapi32 dwmapi)
+target_compile_definitions(Kascade PRIVATE QT_NO_KEYWORDS)
+option(KASCADE_PROFILE "Measure frames during live UI changes" OFF)
+if(KASCADE_PROFILE)
+    target_compile_definitions(Kascade PRIVATE KASCADE_PROFILE)
+endif()
+
+option(BREEZE_CHECK_MOTION "Build the standalone timing and gesture check" OFF)
+if(BREEZE_CHECK_MOTION)
+    add_executable(check_motion check_motion.cpp)
+    target_compile_features(check_motion PRIVATE cxx_std_17)
+    target_compile_definitions(check_motion PRIVATE NOMINMAX UNICODE _UNICODE)
+    target_link_libraries(check_motion PRIVATE lunasvg user32)
+endif()

@@ -1,0 +1,20 @@
+KDE Breeze and Breeze Light
+Ken Vermette and the KDE contributors. Artwork from Breeze 6.2.0.
+https://github.com/KDE/breeze/tree/v6.2.0/cursors
+See art/AUTHORS, art/COPYING and art/COPYING-ICONS in the source archive.
+
+GNOME Adwaita
+Artwork by the GNOME Project, packaged from GNOME Shell's cursor-theme.
+https://github.com/GNOME/gnome-shell/tree/5c382391a74d9ffdc1c6810e03a0c96e64322c0e/data/cursor-theme
+See licenses/Adwaita-* and licenses/GNOME-Shell-COPYING.txt.
+
+macOS-style cursors
+The open source apple_cursor project by ful1e5 and its contributors.
+https://github.com/ful1e5/apple_cursor/tree/fe044a42b4e9cea16ea762d2ed9004f6d7b35543
+The two palettes are applied from the upstream render configuration.
+See licenses/macOS-GPL.txt.
+
+Windows-style SVG templates and Kascade tray artwork were drawn for this build.
+The Windows-style templates use a foreground and a contrasting outline.
+The application uses LunaSVG and PlutoVG. Both libraries and their licenses
+are included in the source archive.

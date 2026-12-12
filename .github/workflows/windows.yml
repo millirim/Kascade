@@ -1,0 +1,79 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Qt 6.10.2
+        shell: pwsh
+        run: |
+          python -m pip install aqtinstall==3.3.0
+          python -m aqt install-qt windows desktop 6.10.2 win64_msvc2022_64 -O "$env:RUNNER_TEMP/Qt" --archives qtbase qttranslations
+      - name: Compile and test gestures at 160 and 1000 Hz
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:RUNNER_TEMP/Qt/6.10.2/msvc2022_64" -DBREEZE_CHECK_MOTION=ON
+          cmake --build build --config Release --parallel
+          ./build/Release/check_motion.exe art/default/default.svg
+      - name: Package Qt, the MSVC runtime and cursor templates
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $crt = Get-Item "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" | Sort-Object { [version]$_.Parent.Parent.Name } -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Missing Visual C++ runtime' }
+          python deploy.py "$env:RUNNER_TEMP/Qt/6.10.2/msvc2022_64" build/Release $crt.FullName
+          python -X utf8 package_release.py dist
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = (Get-Item build/Release/Kascade.exe).VersionInfo.ProductVersion
+            if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag must match v$version" }
+          }
+          Get-ChildItem dist/*.zip | ForEach-Object {
+            "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kascade-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kascade-${{ github.sha }}
+          path: dist
+      - name: Publish verified archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          args=(--generate-notes)
+          if [ -f "$notes" ]; then args=(--notes-file "$notes"); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Kascade $GITHUB_REF_NAME" "${args[@]}" dist/*
+

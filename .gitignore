@@ -1,0 +1,12 @@
+/build*/
+/dist/
+/release-templates/
+/.vs/
+/.idea/
+__pycache__/
+*.user
+/ui-*.png
+/ui-times.txt
+/frame-times.txt
+/aqtinstall.log
+
