@@ -1,5 +1,11 @@
 Kascade 1.1.1 для Windows 10/11 x64
 
+https://github.com/millirim/Kascade
+Copyright (C) 2026 millirim and Kascade contributors
+Kascade is distributed under the GNU General Public License version 3.
+See LICENSE, ATTRIBUTION.txt and licenses/ for third-party terms.
+Source code https://github.com/millirim/Kascade/releases/tag/v1.1.1
+
 Распакуйте весь архив в одну папку. Библиотеки Qt и плагины должны
 находиться рядом с программой. В разделе «Интерфейс» выберите язык,
 тему и стиль. Системная тема следует за оформлением приложений Windows.

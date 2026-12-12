@@ -1,12 +1,14 @@
 <p align="center"><img src="app-icon.svg" width="76" alt=""></p>
 <h1 align="center">Kascade</h1>
 <p align="center"><strong>Потеряли курсор на экране? Покачайте мышью.</strong><br>
-Эффект из KDE Plasma для Windows. Чем шире и быстрее движение, тем крупнее указатель.</p>
+Увеличение курсора в Windows в духе KDE Plasma. Чем шире и быстрее движение, тем крупнее указатель.</p>
 <p align="center"><a href="README.md">English</a> · <strong>Русский</strong></p>
 <p align="center">
   <a href="https://github.com/millirim/Kascade/releases/latest/download/Kascade-Windows-x64.zip"><img alt="Скачать для Windows x64" src="https://img.shields.io/badge/Скачать-Windows_x64-242424?style=for-the-badge"></a>
   <a href="https://github.com/millirim/Kascade/releases/latest"><img alt="Последняя версия" src="https://img.shields.io/github/v/release/millirim/Kascade?style=for-the-badge&amp;color=555555"></a>
 </p>
+
+<p align="center"><img width="880" src="docs/kascade.gif" alt="С ростом размаха курсор Breeze увеличивается, затем плавно возвращается к обычному размеру."></p>
 
 ## Первый запуск
 
@@ -25,6 +27,8 @@
 | Максимальный масштаб | Установите предел от 2× до 6×. При небольшом размахе курсор увеличится слабее. |
 | Пауза до уменьшения | По умолчанию 250 мс. Выберите 200 мс для быстрого возврата или увеличьте задержку до 2 секунд. |
 | Интерфейс | Выберите русский или английский язык, системную, светлую или тёмную тему и стиль оформления. Доступны системный стиль, Windows 11 и Fusion. Значок трея следует теме панели задач. |
+
+<p align="center"><img src="docs/settings-ru.png" width="524" alt="Настройки на русском языке в светлом стиле Windows 11 с темами Breeze и Breeze Light"></p>
 
 ### Свой курсор
 

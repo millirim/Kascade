@@ -8,6 +8,8 @@ Inspired by KDE Plasma. The wider and faster you shake, the larger the pointer g
   <a href="https://github.com/millirim/Kascade/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/millirim/Kascade?style=for-the-badge&amp;color=555555"></a>
 </p>
 
+<p align="center"><img width="880" src="docs/kascade.gif" alt="The Breeze pointer grows as the shake gets wider, then returns to normal."></p>
+
 ## Get started
 
 1. [Download the Windows x64 ZIP](https://github.com/millirim/Kascade/releases/latest/download/Kascade-Windows-x64.zip) for Windows 10 or 11. Extract the **whole folder** so the Qt libraries stay beside `Kascade.exe`.
@@ -25,6 +27,8 @@ Right-click the tray icon to **preview**, **pause** or **exit**. Running the EXE
 | Maximum scale | Pick a limit from 2× to 6×. A small shake still gives a smaller result. |
 | Delay before shrinking | The default is 250 ms. Choose 200 ms for a quick return or up to 2 seconds to keep the pointer in sight. |
 | Appearance | Follow Windows or pick Light or Dark. Try System, Windows 11 or Fusion. The tray icon follows the taskbar separately. |
+
+<p align="center"><img src="docs/settings-en.png" width="524" alt="English settings in dark Fusion with Breeze and Adwaita selected"></p>
 
 ### Use your own cursor
 

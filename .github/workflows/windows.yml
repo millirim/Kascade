@@ -29,7 +29,9 @@ jobs:
         shell: pwsh
         run: |
           cmake -S . -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:RUNNER_TEMP/Qt/6.10.2/msvc2022_64" -DBREEZE_CHECK_MOTION=ON
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build build --config Release --parallel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./build/Release/check_motion.exe art/default/default.svg
       - name: Package Qt, the MSVC runtime and cursor templates
         shell: pwsh
@@ -38,6 +40,7 @@ jobs:
           $crt = Get-Item "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" | Sort-Object { [version]$_.Parent.Parent.Name } -Descending | Select-Object -First 1
           if (!$crt) { throw 'Missing Visual C++ runtime' }
           python deploy.py "$env:RUNNER_TEMP/Qt/6.10.2/msvc2022_64" build/Release $crt.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -X utf8 package_release.py dist
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
