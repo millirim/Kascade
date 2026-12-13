@@ -4,7 +4,7 @@
 
 class ShakeAnimation {
     static constexpr double transitionMs = 200.;
-    double holdMs = 250.;
+    double holdMs = 2000.;
     struct Change { double start, amount; };
     std::deque<Change> changes;
     double target = 1, lastGesture = -1;
@@ -26,14 +26,20 @@ public:
             value -= change.amount * (1-ease(now-change.start));
         return value;
     }
-    void shake(double now, double desired) {
-        if (lastGesture < 0 || now >= lastGesture + holdMs) {
+    void kdeShake(double now, double maximum) {
+        const bool growing=lastGesture>=0 && now<lastGesture+holdMs;
+        double next=std::min(maximum,growing?target+1.:3.);
+        if (growing && next==target) { lastGesture=now; return; }
+        shake(now,next,true);
+    }
+    void shake(double now, double desired, bool restart=false) {
+        if (restart || lastGesture < 0 || now >= lastGesture + holdMs) {
             target = scale(now);
             changes.clear();
         }
         while (!changes.empty() && now - changes.front().start >= transitionMs)
             changes.pop_front();
-        desired = std::clamp(desired, 1., 6.);
+        desired = std::clamp(desired, 1., 32.);
         if (desired != target) changes.push_back({now, desired-target});
         target = desired;
         lastGesture = now;

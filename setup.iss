@@ -40,20 +40,30 @@ en.Launch=Open Kascade settings
 ru.Launch=Открыть настройки Kascade
 en.CloseFirst=Save any changes and exit Kascade from its tray menu, then try again.
 ru.CloseFirst=Сохраните изменения и закройте Kascade через меню в трее, затем повторите попытку.
+en.StartAtLogin=Start Kascade when I sign in to Windows
+ru.StartAtLogin=Запускать Kascade при входе в Windows
 [Tasks]
+Name: "startup"; Description: "{cm:StartAtLogin}"; Flags: unchecked
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "build\setup-files\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [Icons]
+Name: "{userstartup}\Kascade"; Filename: "{app}\Kascade.exe"; WorkingDir: "{app}"; Tasks: startup
 Name: "{userprograms}\Kascade"; Filename: "{app}\Kascade.exe"; Parameters: "--settings"; WorkingDir: "{app}"
 Name: "{userdesktop}\Kascade"; Filename: "{app}\Kascade.exe"; Parameters: "--settings"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
+Filename: "{app}\Kascade.exe"; Flags: nowait; Check: IsAppUpdate
 Filename: "{app}\Kascade.exe"; Parameters: "--settings"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent
 
 [Code]
+function IsAppUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:KASCADEUPDATE|0}') = '1');
+end;
+
 function WindowFor(ClassName, Caption: String): HWND;
   external 'FindWindowW@user32.dll stdcall';
 function WindowPID(Wnd: HWND; var PID: Cardinal): Cardinal;

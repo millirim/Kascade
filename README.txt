@@ -1,28 +1,30 @@
-Kascade 1.2.0 для Windows 10/11 x64
+Kascade 1.3.0 для Windows 10/11 x64
 
 https://github.com/millirim/Kascade
 Copyright (C) 2026 millirim and Kascade contributors
 Kascade is distributed under the GNU General Public License version 3.
 See LICENSE, ATTRIBUTION.txt and licenses/ for third-party terms.
-Source code https://github.com/millirim/Kascade/releases/tag/v1.2.0
+Source code https://github.com/millirim/Kascade/releases/tag/v1.3.0
 
-Установщик добавляет Kascade в «Пуск». Для автозапуска при входе откройте
-«Автозапуск…» в настройках и следуйте инструкции. Выбор остаётся за вами.
-Обновление и удаление сохраняют пользовательские настройки.
+В установщике можно включить автозапуск для своей учётной записи.
+Для управления используйте раздел «Автозагрузка» в диспетчере задач.
+На вкладке «Приложение» доступны проверка обновлений и автоустановка.
+По умолчанию включены уведомления. Свернуть оставляет окно в трее.
 
-Setup adds Kascade to Start. Open “Start at sign-in…” in settings for
-manual startup instructions. Setup and uninstall keep your preferences.
+Select startup in Setup and manage it from Task Manager. Under Application,
+choose manual updates, notifications (default) or automatic installation.
+Minimize keeps your draft in the tray. Save applies your preferences.
 
 Для портативной версии распакуйте весь архив в одну папку. Библиотеки Qt и плагины должны
 находиться рядом с программой. В разделе «Интерфейс» выберите язык,
 тему и стиль. Системная тема следует за оформлением приложений Windows.
 Значок в трее подстраивается под цветовой режим панели задач Windows,
 а значок окна следует за темой приложения.
-В Windows 10 для тёмной системной темы используется стиль Windows 11.
+Системный стиль учитывает версию Windows.
 Изменения видны сразу. «Сохранить» применяет их и к меню в трее.
 
 For the portable version, extract the entire ZIP, run Kascade.exe and click the three pointers in
-the system tray. Choose English under Язык, then click Save. Appearance
+the system tray. Choose English under Приложение → Язык, then click Save. Appearance
 offers System, Light and Dark themes and System, Windows 11 and Fusion
 styles. The tray icon follows the Windows taskbar theme independently
 of the app. Shake the mouse to magnify the pointer. Select a standard cursor
@@ -31,7 +33,7 @@ SVG from Templates. Keep custom files in place after saving. Right-click
 the tray icon to preview, pause or exit. Exit restores the original pointer.
 
 Запустите Kascade.exe и быстро покачайте мышью влево-вправо или
-вверх-вниз. Если продолжать движение, курсор вырастет до шести раз.
+вверх-вниз. Если продолжать движение, курсор вырастет до заданного предела.
 Нажмите на значок с тремя стрелками в трее, чтобы открыть настройки.
 Повторный запуск EXE тоже открывает настройки. Правой кнопкой доступны
 предпросмотр эффекта, пауза и выход.
@@ -66,16 +68,13 @@ SVG…», выберите оба файла и сохраните. CUR зада
 Для пользовательских курсоров приложений она показывает стрелку Breeze.
 Координаты горячей точки и кадры анимации заданы в данных выбранной темы.
 Каждый новый размер рисуется из SVG в физических пикселях монитора.
-Масштаб плавно следует за движением мыши. Широкие и частые взмахи
-увеличивают курсор сильнее, вплоть до 6×. Можно уменьшить размах прямо
-во время жеста, чтобы курсор стал меньше. Через 250 мс после последнего
-распознанного движения
-курсор возвращается к обычному размеру за 200 мс.
-
-Как и в KWin, детектор сравнивает длину пути с диагональю области
-движения. В этой версии размах и пройденное за 520 мс расстояние
-также определяют масштаб. Координаты учитывают DPI монитора.
-https://github.com/KDE/kwin/blob/v6.5.0/src/plugins/shakecursor/shakedetector.cpp
+Режим KDE использует интервал распознавания 1000 мс. Первый жест
+увеличивает стрелку до 3×, последующие прибавляют по 1×. Увеличение
+и уменьшение занимают по 200 мс. Пауза по умолчанию составляет 2000 мс.
+В режиме «По размаху» масштаб меняется в зависимости от движения.
+Предел можно задать от 1,5× до 32× с шагом 0,1×. Максимальный размер
+растрового холста составляет 2048 пикселей.
+https://github.com/KDE/kwin/tree/master/src/plugins/shakecursor
 
 Программа получает события мыши через Raw Input, а частоту обновления
 эффекта выбирает по монитору под курсором, до 1000 Гц. Длительность

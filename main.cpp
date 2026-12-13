@@ -10,10 +10,12 @@
 #include <memory>
 #include <vector>
 #include "gesture.hpp"
+#include "kde_gesture.hpp"
 #include "animation.hpp"
 #include "timing.hpp"
 
 #include "settings.hpp"
+#include "updater.hpp"
 #include <future>
 #include <thread>
 #include <utility>
@@ -102,6 +104,7 @@ class App {
     Artwork art;
     Overlay overlay;
     Gesture gesture;
+    KdeGesture kde;
     Preferences prefs;
     BaseCursor baseCursor;
     bool paused{};
@@ -138,6 +141,7 @@ class App {
     void reset() {
         overlay.hide();
         gesture = Gesture{};
+        kde = KdeGesture{};
         animation = ShakeAnimation{};
         animation.setHold(prefs.delay);
         clock.stop();
@@ -157,24 +161,32 @@ class App {
             overlay.invalidate();
             std::swap(art,update.art);
         }
+        if (prefs.dynamic!=requested.dynamic || prefs.limitTenths!=requested.limitTenths ||
+            prefs.delay!=requested.delay) reset();
         prefs=requested;
         animation.setHold(prefs.delay);
         return 0;
     }
-    void activate(double now, double scale = 3.) {
-        animation.shake(now, std::min(scale,double(prefs.limit)));
+    void activate(double now, double scale) {
+        if (scale==0) animation.kdeShake(now,prefs.maximum());
+        else animation.shake(now, std::min(scale,prefs.maximum()));
         if (!clock.armed() && !clock.next()) reset();
     }
     void sample(const CURSORINFO& ci, double now) {
         if (paused) return;
         updateDpi(ci.ptScreenPos);
         if ((GetAsyncKeyState(VK_LBUTTON) | GetAsyncKeyState(VK_RBUTTON) |
-             GetAsyncKeyState(VK_MBUTTON)) & 0x8000) {
+             GetAsyncKeyState(VK_MBUTTON) | GetAsyncKeyState(VK_XBUTTON1) | GetAsyncKeyState(VK_XBUTTON2)) & 0x8000) {
             gesture = Gesture{};
+            kde = KdeGesture{};
+            return;
+        }
+        if (!prefs.dynamic) {
+            if (kde.sample(ci.ptScreenPos.x,ci.ptScreenPos.y,dpi,now)) activate(now,0);
             return;
         }
         double scale = gesture.sample(ci.ptScreenPos.x, ci.ptScreenPos.y, dpi, now);
-        if (scale > 0) activate(now, scale);
+        if (scale > 0) activate(now, 1.+(scale-1.)*std::max(1.,(prefs.maximum()-1.)/5.));
     }
     void motion() {
         CURSORINFO ci{sizeof(ci)};
@@ -190,7 +202,7 @@ class App {
         frameTimes.push_back(now);
 #endif
         if (!animation.active(now)) { reset(); return; }
-        int size = std::clamp(int(std::lround(base * (dpi/96.) * animation.scale(now))), 16, 1024);
+        int size = std::clamp(int(std::lround(base * (dpi/96.) * animation.scale(now))), 16, 2048);
         if (!overlay.draw(art.select(ci.hCursor, ULONGLONG(now)), ci.ptScreenPos, size) ||
             !clock.next()) reset();
     }
@@ -213,7 +225,14 @@ class App {
             }, Qt::QueuedConnection);
             return 0;
         case applySettings: return app->configure(*reinterpret_cast<Update*>(l));
-        case preview: app->activate(milliseconds(),w ? 5. : 3.); return 0;
+        case preview:
+            if (l) {
+                app->reset();
+                app->animation.setHold(int(l));
+                app->animation.shake(milliseconds(),double(w)/10.);
+                if (!app->clock.next()) app->reset();
+            } else app->activate(milliseconds(),w ? 5. : app->prefs.maximum());
+            return 0;
         case pauseEffect: app->paused=w!=0; app->reset(); return 0;
         case WM_INPUT: app->motion(); return DefWindowProcW(window,msg,w,l);
         case WM_TIMER: if (!app->clock.armed()) app->motion(); return 0;
@@ -284,6 +303,7 @@ static int desktop(QApplication& app,HWND host) {
     auto pause=menu.addAction("");
     pause->setCheckable(true);
     menu.addSeparator();
+    auto checkUpdates=menu.addAction("");
     auto exitAction=menu.addAction("");
     QSystemTrayIcon icon;
     ThemeIcons trayIcons(2);
@@ -303,6 +323,7 @@ static int desktop(QApplication& app,HWND host) {
         open->setText(t("Настройки…","Settings…"));
         demo->setText(t("Показать эффект","Preview effect"));
         pause->setText(t("Пауза","Pause"));
+        checkUpdates->setText(t("Проверить обновления…","Check for updates…"));
         exitAction->setText(t("Выход","Exit"));
     };
     auto apply=[&](const Preferences& p,bool persist) {
@@ -332,6 +353,7 @@ static int desktop(QApplication& app,HWND host) {
         return true;
     };
     settings.commit=[&](const Preferences& p){return apply(p,true);};
+    settings.previewNow=[&](const Preferences& p){PostMessageW(host,preview,p.limitTenths,p.delay);};
     if (!apply(current,false)) {
         auto fallback=current;
         fallback.normal=fallback.zoom=System;
@@ -349,6 +371,77 @@ static int desktop(QApplication& app,HWND host) {
     QObject::connect(pause,&QAction::toggled,[&](bool on){PostMessageW(host,pauseEffect,on,0);});
     QObject::connect(exitAction,&QAction::triggered,&app,&QApplication::quit);
     icon.show();
+    Releases::Updater updater;
+    updater.progress=[&](int percent){settings.updateProgress(percent);};
+    auto tr=[&](const char* ru,const char* en){return textFor(current.english,ru,en);};
+    auto status=[&](bool manual,QString message){
+        if (manual) QMessageBox::information(settings.isVisible()?&settings:nullptr,"Kascade",message);
+        else icon.showMessage("Kascade",message);
+    };
+    auto check=[&](bool manual) {
+        if (updater.busy) {
+            if (manual) status(true,tr("Идёт проверка или загрузка.","Checking or downloading an update."));
+            return;
+        }
+        if (!manual && !current.updates) return;
+        updater.check([&,manual](Releases::Asset asset){
+            if (asset.version.isNull()) {
+                if (manual) status(true,tr("Не удалось получить данные о релизе с GitHub. Попробуйте позже.",
+                    "Could not verify release information from GitHub. Try again later."));
+                return;
+            }
+            if (asset.version<=QVersionNumber::fromString(app.applicationVersion())) {
+                if (manual) status(true,tr("Установлена актуальная версия ","You're up to date · ")+app.applicationVersion());
+                return;
+            }
+            const QString available=tr("Доступна версия ","Update available · ")+asset.version.toString();
+            if (!manual && !current.updates) return;
+            if (!Releases::installed()) {
+                if (manual && QMessageBox::question(&settings,"Kascade",available+
+                    tr("\nОткрыть страницу портативной версии?","\nOpen the portable release page?"))==QMessageBox::Yes)
+                    QDesktopServices::openUrl(QUrl(Releases::home+"/releases/latest"));
+                else if (!manual) status(false,available);
+                return;
+            }
+            if (!manual && (current.updates!=2 || settings.isVisible() || settings.hasDraft(current))) {
+                status(false,available);
+                return;
+            }
+            if (manual && QMessageBox::question(&settings,"Kascade",available+
+                    tr("\nСкачать, проверить и установить? Kascade перезапустится.",
+                       "\nDownload, verify and install? Kascade will restart."))!=QMessageBox::Yes) return;
+            if (manual && settings.hasDraft(current)) {
+                if (QMessageBox::question(&settings,"Kascade",tr("Сохранить изменения перед обновлением?",
+                        "Save changes before updating?"))!=QMessageBox::Yes || !settings.saveForUpdate()) return;
+            }
+            checkUpdates->setEnabled(false);
+            settings.updateProgress(0);
+            icon.showMessage("Kascade",tr("Загрузка обновления…","Downloading update…"));
+            updater.download(asset,[&,asset,manual](const QByteArray& data){
+                checkUpdates->setEnabled(true);
+                settings.updateProgress(-1);
+                if (!manual && current.updates!=2) return;
+                if (data.isEmpty()) {
+                    status(manual,tr("Ошибка загрузки или проверки SHA-256.","Download or SHA-256 verification failed."));
+                    return;
+                }
+                if (settings.hasDraft(current) || (!manual && settings.isVisible()) || app.activeModalWidget()) {
+                    status(manual,tr("Завершите настройку и повторите проверку.","Finish editing settings and check again."));
+                    return;
+                }
+                if (Releases::Updater::install(asset,data)) settings.hide();
+                else status(manual,tr("Не удалось запустить установщик.","Could not start the installer."));
+            });
+        });
+    };
+    settings.checkNow=[&]{check(true);};
+    QObject::connect(checkUpdates,&QAction::triggered,[&]{check(true);});
+    QTimer periodic;
+#ifndef KASCADE_PROFILE
+    QObject::connect(&periodic,&QTimer::timeout,[&]{check(false);});
+    periodic.start(24*60*60*1000);
+    QTimer::singleShot(30000,&updater,[&]{check(false);});
+#endif
     if (app.arguments().contains("--settings")) show();
 #ifdef KASCADE_PROFILE
     settings.show();
@@ -381,7 +474,7 @@ int main(int argc,char** argv) {
     }
     QApplication app(argc,argv);
     app.setApplicationName("Kascade");
-    app.setApplicationVersion("1.2.0");
+    app.setApplicationVersion("1.3.0");
     if (!QFontDatabase::families().contains("Segoe Fluent Icons"))
         QFont::insertSubstitution("Segoe Fluent Icons","Segoe MDL2 Assets");
     std::promise<HWND> ready;

@@ -1,6 +1,7 @@
 #pragma once
 #include "base_cursor.hpp"
 #include "icons.hpp"
+#include "styles.hpp"
 #include <QtWidgets/QtWidgets>
 #include <dwmapi.h>
 #include <shlobj.h>
@@ -14,14 +15,18 @@ class SettingsWindow : public QDialog {
     Preferences draft;
     ThemeIcons windowIcons{1};
     bool appliedDark=false;
-    QString platformStyle = QApplication::style()->objectName();
-    QGroupBox appearance, files, movement;
-    QComboBox language, scheme, design, normal, zoom, limit, delay;
+    QTabWidget tabs;
+    QWidget motionTab, customTab, appTab;
+    QGroupBox service, appearance, files, movement;
+    QDoubleSpinBox limit;
+    QPushButton check, test;
+    QLabel engineLabel, updatesLabel, version;
+    QComboBox language, scheme, design, normal, zoom, engine, delay, updates;
     QLabel languageLabel, schemeLabel, designLabel, normalLabel, zoomLabel, limitLabel, delayLabel;
     QLabel left, right, curPath, svgPath;
     QPushButton color, cur, svg, save, cancel;
     QPushButton startup;
-    QLabel startupSettings;
+    QPushButton startupSettings;
     QTranslator russian;
     QPixmap original;
     bool translating = false;
@@ -38,9 +43,22 @@ class SettingsWindow : public QDialog {
             translating=qApp->installTranslator(&russian);
         }
         setWindowTitle(t("Kascade · Настройки","Kascade · Settings"));
+        tabs.setTabText(0,t("Курсор","Cursor"));
+        tabs.setTabText(1,t("Свои файлы","Custom files"));
+        tabs.setTabText(2,t("Приложение","Application"));
+        engineLabel.setText(t("Режим увеличения","Zoom mode"));
+        engine.setItemText(1,t("По размаху","Motion-based"));
+        check.setText(t("Проверить обновления","Check for updates"));
+        test.setText(t("Предпросмотр","Preview"));
+        service.setTitle(t("Запуск и обновления","Startup and updates"));
+        updatesLabel.setText(t("Обновления","Updates"));
+        updates.setItemText(0,t("Вручную","Manual"));
+        updates.setItemText(1,t("Уведомлять","Notify me"));
+        updates.setItemText(2,t("Устанавливать автоматически","Install automatically"));
+        version.setText("Kascade "+qApp->applicationVersion());
         startup.setText(t("Автозапуск…","Start at sign-in…"));
-        startupSettings.setText("<a href=\"ms-settings:startupapps\">"+
-            t("Автозагрузка Windows","Windows startup apps")+"</a>");
+        startupSettings.setText(t("Автозагрузка Windows","Windows startup apps"));
+        limit.setLocale(QLocale(draft.english?QLocale::English:QLocale::Russian));
         languageLabel.setText(t("Язык","Language"));
         schemeLabel.setText(t("Тема","Theme"));
         designLabel.setText(t("Стиль","Style"));
@@ -63,25 +81,22 @@ class SettingsWindow : public QDialog {
         delayLabel.setText(t("Пауза до уменьшения","Delay before shrinking"));
         for (int i=0;i<delay.count();++i)
             delay.setItemText(i,delay.itemData(i).toString()+t(" мс"," ms"));
+        delay.setItemText(delay.findData(2000),t("2 000 мс · KDE","2,000 ms · KDE"));
         color.setText(t("Цвет Windows…","Windows color…"));
         cur.setText(t("Открыть CUR…","Choose CUR…"));
         svg.setText(t("Открыть SVG…","Choose SVG…"));
         save.setText(t("Сохранить","Save"));
-        cancel.setText(t("Отмена","Cancel"));
+        cancel.setText(t("Свернуть","Minimize"));
         refresh();
     }
     static bool systemDark() { return darkTheme(L"AppsUseLightTheme",1); }
     void applyStyle() {
-        auto hints=QGuiApplication::styleHints();
         BOOL dark=draft.mode==2 || (draft.mode==0 && systemDark());
         appliedDark=dark;
         const auto& icon=windowIcons.forBackground(dark);
         if (qApp->windowIcon().cacheKey()!=icon.cacheKey()) qApp->setWindowIcon(icon);
-        QString key = draft.style==0 ? platformStyle : draft.style==1 ? "windows11" : "Fusion";
-        if (dark && key=="windowsvista") key="windows11";
-        if (key.compare(qApp->style()->objectName(),Qt::CaseInsensitive)!=0)
-            QApplication::setStyle(key);
-        hints->setColorScheme(dark ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+        setPalette(QPalette());
+        applyDesign(*this,draft.style,dark);
         if (FAILED(DwmSetWindowAttribute(HWND(winId()),20,&dark,sizeof(dark))))
             DwmSetWindowAttribute(HWND(winId()),19,&dark,sizeof(dark));
         refresh();
@@ -90,7 +105,9 @@ class SettingsWindow : public QDialog {
     void refresh() {
         draft.normal=normal.currentIndex();
         draft.zoom=zoom.currentIndex();
-        draft.limit=limit.currentIndex()+2;
+        draft.limitTenths=qRound(limit.value()*10);
+        draft.dynamic=engine.currentIndex();
+        draft.updates=updates.currentIndex();
         draft.delay=delay.currentData().toInt();
         color.setEnabled(draft.normal==WinColor || draft.effectTheme()==WinColor);
         auto showPath=[](QLabel& label,const wchar_t* path,QString hint) {
@@ -123,15 +140,15 @@ class SettingsWindow : public QDialog {
     void startupHelp() {
         QMessageBox dialog(this);
         dialog.setWindowTitle(t("Автозапуск Kascade","Start Kascade at sign-in"));
-        dialog.setText(t("Автозапуском управляет Windows. Kascade сам не меняет этот параметр.",
-                         "Windows controls startup. Kascade never changes this setting for you."));
+        dialog.setText(t("Управление автозапуском доступно в диспетчере задач Windows.",
+                         "Manage sign-in launch from Windows Task Manager."));
         dialog.setInformativeText(t(
-            "Чтобы включить автозапуск, поместите ярлык Kascade.exe в папку «Автозагрузка». "
-            "Используйте сам файл программы, так как ярлык в «Пуске» открывает настройки. "
-            "Чтобы отключить автозапуск, удалите созданный ярлык.",
-            "To start in the tray, put a shortcut to Kascade.exe in your Startup folder. "
-            "Use the executable because the Start menu shortcut opens settings. "
-            "To turn it off, remove the shortcut you created."));
+            "При установке выберите «Запускать Kascade при входе в Windows». "
+            "В диспетчере задач откройте «Автозагрузка» и найдите Kascade. "
+            "Для портативной версии можно вручную создать ярлык Kascade.exe в папке автозагрузки.",
+            "Choose “Start Kascade when I sign in to Windows” in Setup. "
+            "Look for Kascade under Startup apps in Task Manager. "
+            "For portable copies, you can manually add a shortcut to Kascade.exe in your Startup folder."));
         auto folders=dialog.addButton(t("Открыть обе папки","Open both folders"),QMessageBox::ActionRole);
         dialog.addButton(QMessageBox::Close);
         dialog.exec();
@@ -165,6 +182,19 @@ public:
         if (draft.mode==0 && appliedDark!=systemDark()) applyStyle();
     }
     std::function<bool(const Preferences&)> commit;
+    std::function<void()> checkNow;
+    void updateProgress(int percent) {
+        check.setEnabled(percent<0);
+        check.setText(percent<0?t("Проверить обновления","Check for updates"):
+            t("Загрузка · ","Downloading · ")+QString::number(percent)+"%");
+    }
+    std::function<void(const Preferences&)> previewNow;
+    bool hasDraft(const Preferences& p) const { return memcmp(&draft,&p,sizeof(p))!=0; }
+    bool saveForUpdate() {
+        if (!commit(draft)) return false;
+        hide();
+        return true;
+    }
     explicit SettingsWindow(const Preferences& initial,HCURSOR cursor) {
         original=QPixmap::fromImage(QImage::fromHICON(cursor));
         if (!russian.load("qtbase_ru",QCoreApplication::applicationDirPath()+"/translations"))
@@ -173,6 +203,14 @@ public:
         auto root=new QVBoxLayout(this);
         root->setContentsMargins(16,14,16,14);
         root->setSpacing(12);
+        tabs.addTab(&motionTab,"");
+        tabs.addTab(&customTab,"");
+        tabs.addTab(&appTab,"");
+        root->addWidget(&tabs);
+        auto cursorLayout=new QVBoxLayout(&motionTab);
+        auto fileLayout=new QVBoxLayout(&customTab);
+        auto appLayout=new QVBoxLayout(&appTab);
+        auto options=new QGridLayout(&service);
         auto top=new QGridLayout(&appearance);
         auto controls=new QGridLayout(&movement);
         auto pair=new QGridLayout(&files);
@@ -193,18 +231,34 @@ public:
             label->setBackgroundRole(QPalette::Base);
             label->setAutoFillBackground(true);
         }
-        controls->addWidget(&color,3,0,1,2,Qt::AlignLeft);
+        controls->addWidget(&color,3,0,Qt::AlignLeft);
+        controls->addWidget(&test,3,1,Qt::AlignRight);
+        controls->addWidget(&engineLabel,6,0);
+        controls->addWidget(&engine,6,1);
+        engine.addItems({"KDE Plasma",""});
+        updates.addItems({"","",""});
+        options->addWidget(&startup,0,0);
+        options->addWidget(&startupSettings,0,1);
+        options->addWidget(&updatesLabel,1,0);
+        options->addWidget(&updates,1,1);
+        options->addWidget(&version,2,0);
+        options->addWidget(&check,2,1);
+        connect(&check,&QPushButton::clicked,this,[this]{if(checkNow)checkNow();});
+        connect(&test,&QPushButton::clicked,this,[this]{if(previewNow)previewNow(draft);});
         controls->addWidget(&limitLabel,4,0); controls->addWidget(&delayLabel,4,1);
         controls->addWidget(&limit,5,0); controls->addWidget(&delay,5,1);
         pair->addWidget(&cur,0,0); pair->addWidget(&svg,1,0);
         pair->addWidget(&curPath,0,1); pair->addWidget(&svgPath,1,1);
         pair->setColumnStretch(1,1);
         for (auto* label:{&curPath,&svgPath}) label->setTextFormat(Qt::PlainText);
-        root->addWidget(&appearance); root->addWidget(&movement); root->addWidget(&files);
+        cursorLayout->addWidget(&movement);
+        fileLayout->addWidget(&files); fileLayout->addStretch();
+        appLayout->addWidget(&appearance); appLayout->addWidget(&service); appLayout->addStretch();
         auto actions=new QHBoxLayout;
-        actions->addWidget(&startup);
-        startupSettings.setOpenExternalLinks(true);
-        actions->addWidget(&startupSettings);
+        save.setObjectName("save");
+        connect(&startupSettings,&QPushButton::clicked,this,[]{
+            QDesktopServices::openUrl(QUrl("ms-settings:startupapps"));
+        });
         connect(&startup,&QPushButton::clicked,this,&SettingsWindow::startupHelp);
         actions->addStretch(); actions->addWidget(&save); actions->addWidget(&cancel);
         root->addLayout(actions);
@@ -212,9 +266,13 @@ public:
         save.setDefault(true);
         language.addItems({"Русский","English"});
         scheme.addItems({"System","Light","Dark"});
-        design.addItems({"System","Windows 11","Fusion"});
+        design.addItems({"System","Windows 11","Fusion","Windows 10","Windows 95","Aero","GNOME","KDE Breeze","macOS"});
         for (int i=0;i<ThemeCount;++i) { normal.addItem(""); zoom.addItem(""); }
-        for (int i=2;i<=6;++i) limit.addItem(QString::number(i)+"×");
+        limit.setRange(1.5,32.0);
+        limit.setSingleStep(.5);
+        limit.setDecimals(1);
+        limit.setSuffix("×");
+        limit.setKeyboardTracking(false);
         for (int ms:{200,250,350,500,750,1000,1500,2000}) delay.addItem("",ms);
         // Initialize the Windows style and its font cache before showing the first dialog.
         auto warmup=initial;
@@ -225,7 +283,8 @@ public:
         connect(&language,&QComboBox::currentIndexChanged,this,[this](int i){draft.english=i;translate();});
         connect(&scheme,&QComboBox::currentIndexChanged,this,[this](int i){draft.mode=i;applyStyle();});
         connect(&design,&QComboBox::currentIndexChanged,this,[this](int i){draft.style=i;applyStyle();});
-        for (auto* box:{&normal,&zoom,&limit,&delay})
+        connect(&limit,&QDoubleSpinBox::valueChanged,this,[this](double x){draft.limitTenths=qRound(x*10);});
+        for (auto* box:{&normal,&zoom,&engine,&updates,&delay})
             connect(box,&QComboBox::currentIndexChanged,this,[this]{refresh();});
         connect(&cur,&QPushButton::clicked,this,[this]{browse(false);});
         connect(&svg,&QPushButton::clicked,this,[this]{browse(true);});
@@ -238,13 +297,14 @@ public:
             }
         });
         connect(&save,&QPushButton::clicked,this,[this]{ if (commit(draft)) accept(); });
-        connect(&cancel,&QPushButton::clicked,this,&QDialog::reject);
+        connect(&cancel,&QPushButton::clicked,this,&QWidget::hide);
     }
     void restore(const Preferences& p) {
         draft=p;
-        QSignalBlocker a(language), b(scheme), c(design), d(normal), e(zoom), f(limit), g(delay);
+        QSignalBlocker a(language), b(scheme), c(design), d(normal), e(zoom), f(limit), g(delay),h(engine),i(updates);
         language.setCurrentIndex(p.english); scheme.setCurrentIndex(p.mode); design.setCurrentIndex(p.style);
-        normal.setCurrentIndex(p.normal); zoom.setCurrentIndex(p.zoom); limit.setCurrentIndex(p.limit-2);
+        normal.setCurrentIndex(p.normal); zoom.setCurrentIndex(p.zoom); limit.setValue(p.maximum());
+        engine.setCurrentIndex(p.dynamic); updates.setCurrentIndex(p.updates);
         delay.setCurrentIndex(std::max(0,delay.findData(p.delay)));
         translate(); applyStyle();
     }

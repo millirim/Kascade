@@ -10,11 +10,13 @@ inline constexpr const wchar_t* themeNames[] = {
     L"Windows · свой цвет", L"Своя пара CUR + SVG"
 };
 struct Preferences {
-    DWORD version = 2;
-    int normal = System, zoom = System, limit = 6, delay = 250;
+    DWORD version = 3;
+    int normal = System, zoom = System, limitTenths = 120, delay = 2000;
     COLORREF color = RGB(45,185,244);
     wchar_t cur[MAX_PATH]{}, svg[MAX_PATH]{};
     int english = 0, mode = 0, style = 0;
+    int dynamic = 0, updates = 1;
+    double maximum() const { return limitTenths/10.; }
     int effectTheme() const {
         if (zoom || normal) return zoom ? zoom : normal;
         wchar_t filename[MAX_PATH]{};
@@ -37,11 +39,18 @@ struct Preferences {
         DWORD bytes = sizeof(p);
         if (RegGetValueW(HKEY_CURRENT_USER,key,L"Preferences",RRF_RT_REG_BINARY,nullptr,&p,&bytes) ||
             !((bytes == offsetof(Preferences, english) && p.version == 1) ||
-              (bytes == sizeof(p) && p.version == 2)) || p.normal < 0 || p.normal >= ThemeCount ||
-            p.english < 0 || p.english > 1 || p.mode < 0 || p.mode > 2 || p.style < 0 || p.style > 2 ||
+              (bytes == offsetof(Preferences, dynamic) && p.version == 2) ||
+              (bytes == sizeof(p) && p.version == 3)) || p.normal < 0 || p.normal >= ThemeCount ||
+            p.english < 0 || p.english > 1 || p.mode < 0 || p.mode > 2 || p.style < 0 || p.style > 8 ||
             p.zoom < 0 || p.zoom >= ThemeCount || p.delay < 200 || p.delay > 2000 ||
-            p.limit < 2 || p.limit > 6) return {};
-        p.version=2;
+            p.updates<0 || p.updates>2 || p.dynamic<0 || p.dynamic>1) return {};
+        if (p.version<3) {
+            if (p.limitTenths<2 || p.limitTenths>6) return {};
+            p.limitTenths=p.limitTenths==6 ? 120 : p.limitTenths*10;
+            if (p.delay==250) p.delay=2000;
+            p.version=3;
+        }
+        if (p.limitTenths<15 || p.limitTenths>320) return {};
         p.cur[MAX_PATH-1] = p.svg[MAX_PATH-1] = 0;
         return p;
     }

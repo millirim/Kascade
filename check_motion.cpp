@@ -1,5 +1,6 @@
 #include "animation.hpp"
 #include "gesture.hpp"
+#include "kde_gesture.hpp"
 #include "timing.hpp"
 #include <lunasvg.h>
 #include <cstdio>
@@ -32,7 +33,29 @@ bool checkGestures(int hz) {
     Gesture straight;
     for (int i=0; i<=hz; ++i)
         if (straight.sample(i*1200/hz, 15, 96, i*1000./hz)>0) return false;
+    KdeGesture kde;
+    for (int i=0;i<10;i++)
+        if (kde.sample(i%2*150,0,96,100*i)!=(i==5)) return false;
+    if (kde.sample(0,0,96,2000)) return false;
+    for (int dpi:{96,192}) {
+        KdeGesture replayKde;
+        int gestures=0;
+        for (int n=0;n<=hz*3;n++) {
+            double t=double(n)/hz;
+            int x=int(std::round(95.*dpi/96.*std::sin(8.*3.141592653589793*t)));
+            if (replayKde.sample(x,0,dpi,t*1000.)) ++gestures;
+        }
+        std::printf("KDE mode: %d gestures at %d Hz, %d dpi\n",gestures,hz,dpi);
+        if (gestures<2) return false;
+    }
+    ShakeAnimation kdeCurve;
+    kdeCurve.kdeShake(0,12);
+    if (kdeCurve.scale(100)!=2 || kdeCurve.scale(200)!=3 || kdeCurve.scale(2000)!=3 ||
+        kdeCurve.scale(2100)!=2 || kdeCurve.active(2200)) return false;
+    for (int i=0;i<15;i++) kdeCurve.kdeShake(3000+i*300,10.5);
+    if (kdeCurve.scale(7500)!=10.5) return false;
     ShakeAnimation curve;
+    curve.setHold(250);
     curve.shake(0,3);
     if (curve.scale(0) != 1 || curve.scale(100) != 2 || curve.scale(200) != 3 ||
         curve.scale(250) != 3 || curve.scale(350) != 2 || curve.active(450)) return false;

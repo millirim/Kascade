@@ -18,7 +18,7 @@ presets = [('KDE-Breeze',None,None),('KDE-Breeze-Light','breeze-light',None),
 with ZipFile(output/'Kascade-Windows-x64.zip','w',ZIP_DEFLATED) as z:
     z.write(build/'Kascade.exe','Kascade.exe')
     for file in [build/'qt.conf',*build.glob('*.dll'),*build.glob('platforms/*.dll'),
-                 *build.glob('styles/*.dll'),*build.glob('imageformats/*.dll'),build/'translations/qtbase_ru.qm']:
+                 *build.glob('tls/*.dll'),*build.glob('styles/*.dll'),*build.glob('imageformats/*.dll'),build/'translations/qtbase_ru.qm']:
         z.write(file,file.relative_to(build))
     for name in ['Qt-LGPL.txt','Qt-GPL.txt']:
         z.write(root/name,'licenses/'+name)
@@ -46,7 +46,7 @@ with ZipFile(output/'Kascade-Windows-x64.zip','w',ZIP_DEFLATED) as z:
         for name in ['base.cur','arrow.svg']: z.write(pair/name,f'Templates/{label}/{name}')
 
 files='LICENSE README.md README.ru.md README.txt CMakeLists.txt main.cpp animation.hpp timing.hpp gesture.hpp artwork.hpp preferences.hpp settings.hpp icons.hpp base_cursor.hpp app.rc app-icon.svg tray.svg shape_tool.cpp embed.py check_motion.cpp package_release.py windows_art.py deploy.py Qt-LGPL.txt Qt-GPL.txt .github/workflows/windows.yml .gitignore .gitattributes'.split()
-files.extend(['setup.iss', 'build_setup.ps1', 'test_setup.ps1'])
+files.extend(['styles.hpp','kde_gesture.hpp','updater.hpp','update_test.cpp','setup.iss', 'build_setup.ps1', 'test_setup.ps1'])
 with ZipFile(output/'Kascade-source.zip','w',ZIP_DEFLATED) as z:
     for f in files: z.write(root/f,f)
     for folder in ['art','themes','lunasvg','docs']:
@@ -58,7 +58,7 @@ for name in ['Kascade-Windows-x64.zip','Kascade-source.zip']:
         if z.testzip() is not None:
             raise ValueError(f'Corrupt archive: {name}')
         if name.endswith('x64.zip'):
-            required = {'Kascade.exe', 'msvcp140.dll', 'vcruntime140.dll', 'Qt6Core.dll',
+            required = {'Qt6Network.dll','tls/qschannelbackend.dll','Kascade.exe', 'msvcp140.dll', 'vcruntime140.dll', 'Qt6Core.dll',
                         'Qt6Gui.dll', 'Qt6Widgets.dll', 'platforms/qwindows.dll',
                         'styles/qmodernwindowsstyle.dll', 'translations/qtbase_ru.qm'}
             if missing := required.difference(z.namelist()):

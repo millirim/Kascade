@@ -41,6 +41,8 @@ jobs:
           if (!$crt) { throw 'Missing Visual C++ runtime' }
           python deploy.py "$env:RUNNER_TEMP/Qt/6.10.2/msvc2022_64" build/Release $crt.FullName
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./build/Release/check_update.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -X utf8 package_release.py dist
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
