@@ -47,9 +47,21 @@ jobs:
             $version = (Get-Item build/Release/Kascade.exe).VersionInfo.ProductVersion
             if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag must match v$version" }
           }
-          Get-ChildItem dist/*.zip | ForEach-Object {
-            "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
-          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Build and test the per-user installer
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup.exe'
+          $tools = Join-Path $env:RUNNER_TEMP 'inno'
+          Invoke-WebRequest $url -OutFile $installer
+          if ((Get-FileHash $installer).Hash -ne '9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732') {
+            throw 'Inno Setup checksum mismatch'
+          }
+          $argsList = '/PORTABLE=1 /VERYSILENT /SP- /NOICONS /NORESTART /SUPPRESSMSGBOXES /DIR="' + $tools + '"'
+          $process = Start-Process -FilePath $installer -WindowStyle Hidden -ArgumentList $argsList -PassThru -Wait
+          if ($process.ExitCode) { throw 'Inno Setup installation failed' }
+          ./build_setup.ps1 -Compiler "$tools/ISCC.exe"
+          ./test_setup.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Kascade-${{ github.sha }}

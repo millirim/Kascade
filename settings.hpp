@@ -3,6 +3,7 @@
 #include "icons.hpp"
 #include <QtWidgets/QtWidgets>
 #include <dwmapi.h>
+#include <shlobj.h>
 #include <functional>
 
 inline QString textFor(bool english, const char* ru, const char* en) {
@@ -19,6 +20,8 @@ class SettingsWindow : public QDialog {
     QLabel languageLabel, schemeLabel, designLabel, normalLabel, zoomLabel, limitLabel, delayLabel;
     QLabel left, right, curPath, svgPath;
     QPushButton color, cur, svg, save, cancel;
+    QPushButton startup;
+    QLabel startupSettings;
     QTranslator russian;
     QPixmap original;
     bool translating = false;
@@ -35,6 +38,9 @@ class SettingsWindow : public QDialog {
             translating=qApp->installTranslator(&russian);
         }
         setWindowTitle(t("Kascade · Настройки","Kascade · Settings"));
+        startup.setText(t("Автозапуск…","Start at sign-in…"));
+        startupSettings.setText("<a href=\"ms-settings:startupapps\">"+
+            t("Автозагрузка Windows","Windows startup apps")+"</a>");
         languageLabel.setText(t("Язык","Language"));
         schemeLabel.setText(t("Тема","Theme"));
         designLabel.setText(t("Стиль","Style"));
@@ -114,6 +120,32 @@ class SettingsWindow : public QDialog {
             label->setPixmap(image);
         }
     }
+    void startupHelp() {
+        QMessageBox dialog(this);
+        dialog.setWindowTitle(t("Автозапуск Kascade","Start Kascade at sign-in"));
+        dialog.setText(t("Автозапуском управляет Windows. Kascade сам не меняет этот параметр.",
+                         "Windows controls startup. Kascade never changes this setting for you."));
+        dialog.setInformativeText(t(
+            "Чтобы включить автозапуск, поместите ярлык Kascade.exe в папку «Автозагрузка». "
+            "Используйте сам файл программы, так как ярлык в «Пуске» открывает настройки. "
+            "Чтобы отключить автозапуск, удалите созданный ярлык.",
+            "To start in the tray, put a shortcut to Kascade.exe in your Startup folder. "
+            "Use the executable because the Start menu shortcut opens settings. "
+            "To turn it off, remove the shortcut you created."));
+        auto folders=dialog.addButton(t("Открыть обе папки","Open both folders"),QMessageBox::ActionRole);
+        dialog.addButton(QMessageBox::Close);
+        dialog.exec();
+        if (dialog.clickedButton()!=folders) return;
+        wchar_t* folder=nullptr;
+        if (FAILED(SHGetKnownFolderPath(FOLDERID_Startup,0,nullptr,&folder))) {
+            QMessageBox::warning(this,windowTitle(),t("Не удалось открыть папку.","Couldn't open the Startup folder."));
+            return;
+        }
+        const QString location=QString::fromWCharArray(folder);
+        CoTaskMemFree(folder);
+        QDesktopServices::openUrl(QUrl::fromLocalFile(QCoreApplication::applicationDirPath()));
+        QDesktopServices::openUrl(QUrl::fromLocalFile(location));
+    }
     void browse(bool vector) {
         auto file=QFileDialog::getOpenFileName(this,vector?svg.text():cur.text(),{},
             vector?"SVG (*.svg)":"CUR (*.cur)",nullptr,QFileDialog::DontUseNativeDialog);
@@ -170,6 +202,10 @@ public:
         for (auto* label:{&curPath,&svgPath}) label->setTextFormat(Qt::PlainText);
         root->addWidget(&appearance); root->addWidget(&movement); root->addWidget(&files);
         auto actions=new QHBoxLayout;
+        actions->addWidget(&startup);
+        startupSettings.setOpenExternalLinks(true);
+        actions->addWidget(&startupSettings);
+        connect(&startup,&QPushButton::clicked,this,&SettingsWindow::startupHelp);
         actions->addStretch(); actions->addWidget(&save); actions->addWidget(&cancel);
         root->addLayout(actions);
         setMinimumWidth(524);

@@ -4,7 +4,7 @@
 Inspired by KDE Plasma. The wider and faster you shake, the larger the pointer grows.</p>
 <p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a></p>
 <p align="center">
-  <a href="https://github.com/millirim/Kascade/releases/latest/download/Kascade-Windows-x64.zip"><img alt="Download for Windows x64" src="https://img.shields.io/badge/Download-Windows_x64-242424?style=for-the-badge"></a>
+  <a href="https://github.com/millirim/Kascade/releases/latest/download/Kascade-Setup-x64.exe"><img alt="Download for Windows x64" src="https://img.shields.io/badge/Download-Windows_x64-242424?style=for-the-badge"></a>
   <a href="https://github.com/millirim/Kascade/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/millirim/Kascade?style=for-the-badge&amp;color=555555"></a>
 </p>
 
@@ -12,11 +12,19 @@ Inspired by KDE Plasma. The wider and faster you shake, the larger the pointer g
 
 ## Get started
 
-1. [Download the Windows x64 ZIP](https://github.com/millirim/Kascade/releases/latest/download/Kascade-Windows-x64.zip) for Windows 10 or 11. Extract the **whole folder** so the Qt libraries stay beside `Kascade.exe`.
-2. Run **Kascade.exe**. Look for three pointers in the system tray. Click once to open settings. If the interface is in Russian, choose **Язык → English → Save**.
+1. [Download the installer for Windows 10 or 11 x64](https://github.com/millirim/Kascade/releases/latest/download/Kascade-Setup-x64.exe). Setup installs Kascade for your account without administrator rights. The desktop shortcut is optional.
+2. Open **Kascade** from Start. Close settings to leave the app in the tray. Click the three pointers to reopen settings. For English, choose **Язык → English → Save**.
 3. Shake left and right or up and down. Try a short shake, then a wider one. The pointer follows your movement up to **6×** and returns to normal when you stop.
 
 Right-click the tray icon to **preview**, **pause** or **exit**. Running the EXE again opens settings. Exiting restores the original pointer.
+
+## Installation and startup
+
+**Portable edition** · [Download the ZIP](https://github.com/millirim/Kascade/releases/latest/download/Kascade-Windows-x64.zip), extract the whole folder and run `Kascade.exe`. Keep the Qt libraries beside it. Exit the portable copy from the tray before switching to Setup.
+
+**At sign-in** · Startup is off by default. Select **Start at sign-in… → Open both folders** for a guided, manual setup using Windows. Use the executable to start in the tray. The Start menu shortcut opens settings. [Microsoft’s startup guide](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
+
+**Update or remove** · Save your changes and close the settings window. Run the new installer over the existing version. Setup closes the tray copy for you. Uninstall through Apps in Windows Settings. Your preferences are kept. If you added a Startup shortcut yourself, remove it manually.
 
 ## Make it yours
 
@@ -42,7 +50,7 @@ Kascade recognizes common Windows cursor roles such as text selection, links and
 
 [![Windows build](https://github.com/millirim/Kascade/actions/workflows/windows.yml/badge.svg)](https://github.com/millirim/Kascade/actions/workflows/windows.yml)
 
-Kascade uses **C++17**, Win32 Raw Input, Qt Widgets and LunaSVG. Install Visual Studio with Desktop development with C++, the Windows SDK, CMake, Python 3.10+ and Qt 6.10.2 for MSVC x64. Adjust the Qt and runtime paths for your machine.
+Kascade uses **C++17**, Win32 Raw Input, Qt Widgets and LunaSVG. Install Visual Studio with Desktop development with C++, the Windows SDK, CMake, Python 3.10+ and Qt 6.10.2 for MSVC x64. The final step needs PowerShell 7 and Inno Setup 6.7.3. Adjust the Qt and runtime paths for your machine.
 
 ```powershell
 $qt = "C:/Qt/6.10.2/msvc2022_64"
@@ -51,9 +59,10 @@ cmake --build build --config Release --parallel
 ./build/Release/check_motion.exe art/default/default.svg
 python deploy.py $qt build/Release "PATH_TO_X64_CRT"
 python -X utf8 package_release.py dist
+./build_setup.ps1 -Compiler "C:/Program Files (x86)/Inno Setup 6/ISCC.exe"
 ```
 
-The [workflow](.github/workflows/windows.yml) locates the MSVC runtime automatically. It tests simulated gestures and offscreen SVG rendering at 160 and 1000 Hz. Actual frame rates depend on your display and hardware. A matching version tag such as `v1.1.1` publishes the archives and SHA-256 checksums.
+The [workflow](.github/workflows/windows.yml) locates the MSVC runtime automatically. It tests simulated gestures and offscreen SVG rendering at 160 and 1000 Hz. Actual frame rates depend on your display and hardware. A matching version tag such as `v1.2.0` publishes the installer, archives and SHA-256 checksums.
 
 ## License and credits
 

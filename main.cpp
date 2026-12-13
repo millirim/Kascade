@@ -299,7 +299,7 @@ static int desktop(QApplication& app,HWND host) {
     icon.setContextMenu(&menu);
     auto localize=[&] {
         auto t=[&](const char* ru,const char* en){return textFor(current.english,ru,en);};
-        icon.setToolTip(t("Kascade — встряхни мышь","Kascade — shake to find your pointer"));
+        icon.setToolTip("Kascade "+app.applicationVersion()+t(" — встряхни мышь"," — shake to find your pointer"));
         open->setText(t("Настройки…","Settings…"));
         demo->setText(t("Показать эффект","Preview effect"));
         pause->setText(t("Пауза","Pause"));
@@ -349,6 +349,7 @@ static int desktop(QApplication& app,HWND host) {
     QObject::connect(pause,&QAction::toggled,[&](bool on){PostMessageW(host,pauseEffect,on,0);});
     QObject::connect(exitAction,&QAction::triggered,&app,&QApplication::quit);
     icon.show();
+    if (app.arguments().contains("--settings")) show();
 #ifdef KASCADE_PROFILE
     settings.show();
     QTimer test;
@@ -380,6 +381,7 @@ int main(int argc,char** argv) {
     }
     QApplication app(argc,argv);
     app.setApplicationName("Kascade");
+    app.setApplicationVersion("1.2.0");
     if (!QFontDatabase::families().contains("Segoe Fluent Icons"))
         QFont::insertSubstitution("Segoe Fluent Icons","Segoe MDL2 Assets");
     std::promise<HWND> ready;

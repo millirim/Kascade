@@ -46,6 +46,7 @@ with ZipFile(output/'Kascade-Windows-x64.zip','w',ZIP_DEFLATED) as z:
         for name in ['base.cur','arrow.svg']: z.write(pair/name,f'Templates/{label}/{name}')
 
 files='LICENSE README.md README.ru.md README.txt CMakeLists.txt main.cpp animation.hpp timing.hpp gesture.hpp artwork.hpp preferences.hpp settings.hpp icons.hpp base_cursor.hpp app.rc app-icon.svg tray.svg shape_tool.cpp embed.py check_motion.cpp package_release.py windows_art.py deploy.py Qt-LGPL.txt Qt-GPL.txt .github/workflows/windows.yml .gitignore .gitattributes'.split()
+files.extend(['setup.iss', 'build_setup.ps1', 'test_setup.ps1'])
 with ZipFile(output/'Kascade-source.zip','w',ZIP_DEFLATED) as z:
     for f in files: z.write(root/f,f)
     for folder in ['art','themes','lunasvg','docs']:

@@ -1,12 +1,19 @@
-Kascade 1.1.1 для Windows 10/11 x64
+Kascade 1.2.0 для Windows 10/11 x64
 
 https://github.com/millirim/Kascade
 Copyright (C) 2026 millirim and Kascade contributors
 Kascade is distributed under the GNU General Public License version 3.
 See LICENSE, ATTRIBUTION.txt and licenses/ for third-party terms.
-Source code https://github.com/millirim/Kascade/releases/tag/v1.1.1
+Source code https://github.com/millirim/Kascade/releases/tag/v1.2.0
 
-Распакуйте весь архив в одну папку. Библиотеки Qt и плагины должны
+Установщик добавляет Kascade в «Пуск». Для автозапуска при входе откройте
+«Автозапуск…» в настройках и следуйте инструкции. Выбор остаётся за вами.
+Обновление и удаление сохраняют пользовательские настройки.
+
+Setup adds Kascade to Start. Open “Start at sign-in…” in settings for
+manual startup instructions. Setup and uninstall keep your preferences.
+
+Для портативной версии распакуйте весь архив в одну папку. Библиотеки Qt и плагины должны
 находиться рядом с программой. В разделе «Интерфейс» выберите язык,
 тему и стиль. Системная тема следует за оформлением приложений Windows.
 Значок в трее подстраивается под цветовой режим панели задач Windows,
@@ -14,7 +21,7 @@ Source code https://github.com/millirim/Kascade/releases/tag/v1.1.1
 В Windows 10 для тёмной системной темы используется стиль Windows 11.
 Изменения видны сразу. «Сохранить» применяет их и к меню в трее.
 
-Extract the entire ZIP, run Kascade.exe and click the three pointers in
+For the portable version, extract the entire ZIP, run Kascade.exe and click the three pointers in
 the system tray. Choose English under Язык, then click Save. Appearance
 offers System, Light and Dark themes and System, Windows 11 and Fusion
 styles. The tray icon follows the Windows taskbar theme independently
