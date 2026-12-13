@@ -30,8 +30,14 @@ try {
     Invoke-KascadeSetup $setup ('/LANG=ru /DIR="' + $folder + '"')
     if (!(Test-Path -LiteralPath $program) -or !(Test-Path -LiteralPath $shortcut) -or
         (Get-KascadeRunValue) -or (Test-Path -LiteralPath $desktop)) { throw 'Fresh install failed' }
-    $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
-    if ($lnk.TargetPath -ne $program -or $lnk.Arguments -ne '--settings') { throw 'Broken shortcut' }
+    # The runner can use a DOS short name for TEMP. Compare file identities.
+    $shell = New-Object -ComObject Shell.Application
+    $lnk = $shell.NameSpace((Split-Path $shortcut)).ParseName('Kascade.lnk').GetLink
+    $target = $lnk.Path
+    Write-Output "Start shortcut points to $target $($lnk.Arguments), expected $program --settings"
+    if (!$target -or $lnk.Arguments -ne '--settings') { throw 'Missing shortcut target or arguments' }
+    python -c "import os,sys; sys.exit(0 if os.path.samefile(sys.argv[1],sys.argv[2]) else 1)" $target $program
+    if ($LASTEXITCODE) { throw 'Broken shortcut' }
     Write-Output "Installed in $folder with startup off"
     Invoke-KascadeSetup $setup '/LANG=en /TASKS="desktopicon"'
     if (!(Test-Path -LiteralPath $desktop)) { throw 'Desktop shortcut missing' }
